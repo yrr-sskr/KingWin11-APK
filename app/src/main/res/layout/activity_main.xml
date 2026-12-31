@@ -1,25 +1,158 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout android:background="#0D1117" android:layout_height="match_parent" android:layout_width="match_parent" android:orientation="vertical" android:padding="16dp" xmlns:android="http://schemas.android.com/apk/res/android">
+<androidx.drawerlayout.widget.DrawerLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/drawerLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
 
-    <TextView android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:layout_width="wrap_content" android:text="King Universal ISO Manager" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold"/>
+    <!-- MAIN FULL-SCREEN OS DISPLAY -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
-    <LinearLayout android:layout_height="wrap_content" android:layout_width="match_parent" android:orientation="horizontal">
+        <!-- QEMU Video Output SurfaceView -->
+        <SurfaceView
+            android:id="@+id/osSurfaceView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:focusable="true"
+            android:focusableInTouchMode="true" />
 
-        <Button android:id="@+id/btnSelectIso" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:layout_weight="1" android:layout_width="0dp" android:text="Select ISO / ZIP"/>
+        <!-- Remote Desktop Style Floating Top Bar -->
+        <LinearLayout
+            android:id="@+id/topToolbar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="8dp"
+            android:background="#CC161B22"
+            android:orientation="horizontal"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:gravity="center_vertical">
 
-        <Button android:id="@+id/btnKeyboard" android:layout_height="wrap_content" android:layout_width="wrap_content" android:text="Keyboard"/>
-    </LinearLayout>
+            <!-- 3-Line Menu / Drawer Button -->
+            <Button
+                android:id="@+id/btnMenu"
+                android:layout_width="40dp"
+                android:layout_height="36dp"
+                android:text="☰"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#21262D"
+                android:padding="0dp" />
 
-    <TextView android:id="@+id/tvSelectedFile" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:layout_width="match_parent" android:text="Selected: Koi file choose nahi ki" android:textColor="#8B949E" android:textSize="13sp"/>
+            <!-- Keyboard Toggle -->
+            <Button
+                android:id="@+id/btnKeyboard"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginStart="6dp"
+                android:text="⌨ Keys"
+                android:textSize="12sp"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#21262D" />
 
-    <ProgressBar android:id="@+id/progressBar" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:layout_width="match_parent" android:indeterminate="false" android:max="100" android:progress="0" style="?android:attr/progressBarStyleHorizontal"/>
+            <!-- Mouse Mode Toggle -->
+            <Button
+                android:id="@+id/btnMouseMode"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginStart="6dp"
+                android:text="🖱 Touch"
+                android:textSize="12sp"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#21262D" />
 
-    <TextView android:id="@+id/tvStatus" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_width="match_parent" android:text="Ready. Apne phone se ISO ya ZIP file select karo." android:textColor="#58A6FF" android:textSize="13sp"/>
+            <!-- Hide Toolbar Button -->
+            <Button
+                android:id="@+id/btnHideBar"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="6dp"
+                android:text="▲"
+                android:textSize="11sp"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#21262D"
+                android:padding="0dp" />
+        </LinearLayout>
 
-    <!-- Touch to Mouse Surface -->
-    <FrameLayout android:background="#161B22" android:focusable="true" android:focusableInTouchMode="true" android:id="@+id/touchCanvas" android:layout_height="0dp" android:layout_marginTop="14dp" android:layout_weight="1" android:layout_width="match_parent">
-
-        <TextView android:gravity="center" android:layout_gravity="center" android:layout_height="wrap_content" android:layout_width="wrap_content" android:text="Touchpad / Display Area\n(Tap=Click, Hold=Right Click, 2-Finger=Scroll)" android:textColor="#6E7681" android:textSize="12sp"/>
+        <!-- Bottom Status Overlay (Chhota log strip) -->
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_margin="8dp"
+            android:background="#AA0D1117"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="4dp"
+            android:text="Ready. Upar ☰ dabakar ISO select karo."
+            android:textColor="#58A6FF"
+            android:textSize="11sp" />
     </FrameLayout>
 
-</LinearLayout>
+    <!-- LEFT SIDE NAVIGATION DRAWER (ChatGPT / Facebook style) -->
+    <LinearLayout
+        android:id="@+id/drawerMenu"
+        android:layout_width="280dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:background="#0D1117"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="KingWin11 Controls"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="16dp" />
+
+        <Button
+            android:id="@+id/btnSelectIso"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="📂 Select ISO / ZIP"
+            android:backgroundTint="#238636"
+            android:textColor="#FFFFFF" />
+
+        <TextView
+            android:id="@+id/tvSelectedFile"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Selected: Koi file nahi"
+            android:textColor="#8B949E"
+            android:textSize="12sp" />
+
+        <ProgressBar
+            android:id="@+id/progressBar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:max="100"
+            android:progress="0" />
+
+        <Button
+            android:id="@+id/btnStopOs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="⏹ Stop OS / QEMU"
+            android:backgroundTint="#DA3633"
+            android:textColor="#FFFFFF" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Tips:\n• Tap = Left Click\n• Hold = Right Click\n• 2-Finger = Scroll\n• Upar '▲' se toolbar chhupa sakte ho."
+            android:textColor="#6E7681"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+</androidx.drawerlayout.widget.DrawerLayout>
