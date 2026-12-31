@@ -3,18 +3,18 @@
 
     <TextView android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:layout_width="wrap_content" android:text="King Universal ISO Manager" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold"/>
 
-    <EditText android:background="#161B22" android:hint="Paste Ubuntu / Kali / Win ISO or ZIP link..." android:id="@+id/etIsoUrl" android:inputType="textUri" android:layout_height="wrap_content" android:layout_width="match_parent" android:padding="12dp" android:singleLine="true" android:textColor="#FFFFFF" android:textColorHint="#8B949E"/>
+    <LinearLayout android:layout_height="wrap_content" android:layout_width="match_parent" android:orientation="horizontal">
 
-    <LinearLayout android:layout_height="wrap_content" android:layout_marginTop="10dp" android:layout_width="match_parent" android:orientation="horizontal">
-
-        <Button android:id="@+id/btnDownload" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:layout_weight="1" android:layout_width="0dp" android:text="Download &amp; Extract"/>
+        <Button android:id="@+id/btnSelectIso" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:layout_weight="1" android:layout_width="0dp" android:text="Select ISO / ZIP"/>
 
         <Button android:id="@+id/btnKeyboard" android:layout_height="wrap_content" android:layout_width="wrap_content" android:text="Keyboard"/>
     </LinearLayout>
 
-    <ProgressBar android:id="@+id/progressBar" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:layout_width="match_parent" android:max="100" android:progress="0" style="?android:attr/progressBarStyleHorizontal"/>
+    <TextView android:id="@+id/tvSelectedFile" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:layout_width="match_parent" android:text="Selected: Koi file choose nahi ki" android:textColor="#8B949E" android:textSize="13sp"/>
 
-    <TextView android:id="@+id/tvStatus" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_width="match_parent" android:text="Ready. Koi bhi ISO ya ZIP link daalo." android:textColor="#58A6FF" android:textSize="13sp"/>
+    <ProgressBar android:id="@+id/progressBar" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:layout_width="match_parent" android:indeterminate="false" android:max="100" android:progress="0" style="?android:attr/progressBarStyleHorizontal"/>
+
+    <TextView android:id="@+id/tvStatus" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_width="match_parent" android:text="Ready. Apne phone se ISO ya ZIP file select karo." android:textColor="#58A6FF" android:textSize="13sp"/>
 
     <!-- Touch to Mouse Surface -->
     <FrameLayout android:background="#161B22" android:focusable="true" android:focusableInTouchMode="true" android:id="@+id/touchCanvas" android:layout_height="0dp" android:layout_marginTop="14dp" android:layout_weight="1" android:layout_width="match_parent">
