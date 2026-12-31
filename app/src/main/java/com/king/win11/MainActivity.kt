@@ -1,15 +1,19 @@
 package com.king.win11
 
-import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.view.SurfaceView
+import android.view.View
+import android.view.WindowManager
 import android.widget.Button
-import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.GravityCompat
+import androidx.drawerlayout.widget.DrawerLayout
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -29,13 +33,17 @@ class MainActivity : AppCompatActivity() {
     external fun inspectPeFile(filePath: String): String
 
     private var isKeyboardOpen = false
+    private var isTouchpadMode = true
     private var qemuProcess: Process? = null
+
+    private lateinit var drawerLayout: DrawerLayout
+    private lateinit var osSurfaceView: SurfaceView
+    private lateinit var topToolbar: LinearLayout
     private lateinit var tvSelectedFile: TextView
     private lateinit var tvStatus: TextView
     private lateinit var progressBar: ProgressBar
     private lateinit var btnSelectIso: Button
 
-    // Android File Picker (ISO, ZIP, IMG select karne ke liye)
     private val pickIsoLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
@@ -48,29 +56,72 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Full-screen immersive landscape mode
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContentView(R.layout.activity_main)
 
-        btnSelectIso = findViewById(R.id.btnSelectIso)
-        val btnKeyboard = findViewById<Button>(R.id.btnKeyboard)
+        drawerLayout = findViewById(R.id.drawerLayout)
+        osSurfaceView = findViewById(R.id.osSurfaceView)
+        topToolbar = findViewById(R.id.topToolbar)
         tvSelectedFile = findViewById(R.id.tvSelectedFile)
-        progressBar = findViewById(R.id.progressBar)
         tvStatus = findViewById(R.id.tvStatus)
-        val touchCanvas = findViewById<FrameLayout>(R.id.touchCanvas)
+        progressBar = findViewById(R.id.progressBar)
+        btnSelectIso = findViewById(R.id.btnSelectIso)
 
-        // Touchpad / Mouse Bridge attach karo
-        InputBridge.attachTouchToMouse(touchCanvas) { logMsg ->
-            runOnUiThread { tvStatus.text = logMsg }
+        val btnMenu = findViewById<Button>(R.id.btnMenu)
+        val btnKeyboard = findViewById<Button>(R.id.btnKeyboard)
+        val btnMouseMode = findViewById<Button>(R.id.btnMouseMode)
+        val btnHideBar = findViewById<Button>(R.id.btnHideBar)
+        val btnStopOs = findViewById<Button>(R.id.btnStopOs)
+
+        // 3-line Menu se Left Drawer open/close
+        btnMenu.setOnClickListener {
+            if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                drawerLayout.closeDrawer(GravityCompat.START)
+            } else {
+                drawerLayout.openDrawer(GravityCompat.START)
+            }
         }
 
         // Keyboard toggle
         btnKeyboard.setOnClickListener {
             isKeyboardOpen = !isKeyboardOpen
-            InputBridge.setSoftKeyboardVisible(this, touchCanvas, isKeyboardOpen)
+            InputBridge.setSoftKeyboardVisible(this, osSurfaceView, isKeyboardOpen)
         }
 
-        // File Picker open karo
+        // Mouse mode toggle (Touch vs Trackpad)
+        btnMouseMode.setOnClickListener {
+            isTouchpadMode = !isTouchpadMode
+            btnMouseMode.text = if (isTouchpadMode) "🖱 Touch" else "🖱 Cursor"
+            tvStatus.text = if (isTouchpadMode) "Mode: Direct Touch" else "Mode: Trackpad Cursor"
+        }
+
+        // Top toolbar hide/show
+        btnHideBar.setOnClickListener {
+            if (topToolbar.alpha > 0.5f) {
+                topToolbar.alpha = 0.25f
+                btnHideBar.text = "▼"
+            } else {
+                topToolbar.alpha = 1.0f
+                btnHideBar.text = "▲"
+            }
+        }
+
+        // Touch-to-Mouse SurfaceView par attach karo
+        InputBridge.attachTouchToMouse(osSurfaceView) { logMsg ->
+            runOnUiThread { tvStatus.text = logMsg }
+        }
+
+        // ISO Select button
         btnSelectIso.setOnClickListener {
             pickIsoLauncher.launch(arrayOf("*/*"))
+        }
+
+        // Stop QEMU button
+        btnStopOs.setOnClickListener {
+            stopQemu()
+            drawerLayout.closeDrawer(GravityCompat.START)
         }
     }
 
@@ -84,10 +135,10 @@ class MainActivity : AppCompatActivity() {
         btnSelectIso.isEnabled = false
         progressBar.isIndeterminate = true
         tvStatus.text = "File load ho rahi hai: $fileName"
+        drawerLayout.closeDrawer(GravityCompat.START)
 
         lifecycleScope.launch {
             try {
-                // Selected file ko app storage mein copy karo
                 withContext(Dispatchers.IO) {
                     contentResolver.openInputStream(uri)?.use { input ->
                         FileOutputStream(tempFile).use { output ->
@@ -96,12 +147,10 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                // Extract / Prepare aur faltu temp archive auto-delete
                 val ready = ArchiveManager.processAndAutoClean(tempFile, extractDir) { msg ->
                     runOnUiThread { tvStatus.text = msg }
                 }
 
-                // Agar file ready hai to seedha QEMU ARM64 mein boot karo
                 if (ready) {
                     val readyIso = extractDir.listFiles()?.firstOrNull {
                         val n = it.name.lowercase()
@@ -110,7 +159,7 @@ class MainActivity : AppCompatActivity() {
                     if (readyIso != null) {
                         bootIsoWithQemu(readyIso)
                     } else {
-                        runOnUiThread { tvStatus.text = "Extract ke baad koi .iso/.img file nahi mili." }
+                        runOnUiThread { tvStatus.text = "Extract ke baad koi .iso/.img nahi mili." }
                     }
                 }
             } catch (e: Exception) {
@@ -127,18 +176,16 @@ class MainActivity : AppCompatActivity() {
 
     private suspend fun bootIsoWithQemu(isoFile: File) = withContext(Dispatchers.IO) {
         try {
-            qemuProcess?.destroy()
-            qemuProcess = null
+            stopQemu()
 
             val qemuBin = File(applicationInfo.nativeLibraryDir, "libqemu-system-aarch64.so")
             if (!qemuBin.exists()) {
                 runOnUiThread {
-                    tvStatus.text = "Error: QEMU engine binary nahi mili. Build workflow check karo."
+                    tvStatus.text = "QEMU binary missing — build workflow mein libqemu-system-aarch64.so pack karna hoga."
                 }
                 return@withContext
             }
 
-            // UEFI BIOS extract karo
             val biosFile = File(filesDir, "QEMU_EFI.fd")
             if (!biosFile.exists()) {
                 assets.open("QEMU_EFI.fd").use { input ->
@@ -146,7 +193,6 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            // Virtual Hard Disk (20GB sparse)
             val osDir = File(getExternalFilesDir(null), "os_images")
             if (!osDir.exists()) osDir.mkdirs()
             val diskFile = File(osDir, "virtual_disk.img")
@@ -172,7 +218,7 @@ class MainActivity : AppCompatActivity() {
                 "-vnc", "127.0.0.1:1"
             )
 
-            runOnUiThread { tvStatus.text = "QEMU ARM64 boot ho raha hai (${isoFile.name})..." }
+            runOnUiThread { tvStatus.text = "QEMU ARM64 booting: ${isoFile.name}" }
             val pb = ProcessBuilder(cmd)
             pb.redirectErrorStream(true)
             qemuProcess = pb.start()
@@ -189,6 +235,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun stopQemu() {
+        qemuProcess?.destroy()
+        qemuProcess = null
+        runOnUiThread { tvStatus.text = "OS stopped." }
+    }
+
     private fun getFileName(uri: Uri): String? {
         var name: String? = null
         contentResolver.query(uri, null, null, null, null)?.use { cursor ->
@@ -202,7 +254,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        qemuProcess?.destroy()
-        qemuProcess = null
+        stopQemu()
     }
 }
